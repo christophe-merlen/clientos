@@ -3,18 +3,35 @@ import type { ReactNode } from "react";
 
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { Button } from "@/components/ui/button";
+import { formatCurrency } from "@/lib/currency";
+import { getAppSettings, getClients } from "@/lib/data";
 
-export function AppShell({ children }: { children: ReactNode }) {
+export async function AppShell({ children }: { children: ReactNode }) {
+  const [settings, clients] = await Promise.all([getAppSettings(), getClients()]);
+  const pipelineValue = clients
+    .filter((client) => client.status !== "lost")
+    .reduce((total, client) => total + client.projectPrice, 0);
+
   return (
-    <div className="min-h-screen w-full overflow-x-hidden bg-[#05070d] text-zinc-50">
-      <div className="pointer-events-none fixed inset-0 bg-[linear-gradient(135deg,rgba(8,13,24,0.96),rgba(7,20,35,0.9),rgba(12,12,18,0.98))]" />
-      <div className="pointer-events-none fixed inset-0 bg-[linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:48px_48px] opacity-30" />
-      <AppSidebar />
+    <div
+      className="clientos-shell min-h-screen w-full overflow-x-hidden text-zinc-50"
+      data-accent={settings.accentColor}
+      data-density={settings.dashboardDensity}
+    >
+      <div className="clientos-aurora" />
+      <div className="clientos-grid" />
+      <AppSidebar
+        ownerName={settings.ownerName}
+        pipelineValue={
+          settings.showRevenue ? formatCurrency(pipelineValue, settings.defaultCurrency) : null
+        }
+        workspaceName={settings.workspaceName}
+      />
       <div className="relative flex min-h-screen w-full min-w-0 flex-col overflow-x-hidden pb-24 md:pb-0 md:pl-72">
-        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#05070d]/75 backdrop-blur-xl">
+        <header className="sticky top-0 z-20 border-b border-white/10 bg-[#030712]/62 shadow-[0_10px_42px_rgba(0,0,0,0.22)] backdrop-blur-2xl">
           <div className="flex min-h-16 min-w-0 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 flex-1 items-center gap-3 rounded-md border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-zinc-400 sm:max-w-sm">
-              <Search className="size-4 shrink-0 text-cyan-300" />
+            <div className="glass-button flex min-w-0 flex-1 items-center gap-3 rounded-md px-3 py-2 text-xs text-zinc-400 sm:max-w-sm">
+              <Search className="accent-text size-4 shrink-0" />
               <span className="truncate">Search clients, tasks, notes</span>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -26,9 +43,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 <Bell className="size-4" />
               </Button>
-              <div className="hidden items-center gap-2 rounded-md border border-cyan-400/20 bg-cyan-400/10 px-3 py-2 text-xs text-cyan-100 sm:flex">
+              <div className="accent-badge hidden items-center gap-2 rounded-md px-3 py-2 text-xs sm:flex">
                 <span className="size-1.5 rounded-full bg-emerald-300" />
-                Private workspace
+                {settings.workspaceName}
               </div>
             </div>
           </div>

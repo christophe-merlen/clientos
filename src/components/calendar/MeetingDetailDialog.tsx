@@ -19,7 +19,7 @@ import type { Client, Meeting } from "@/lib/types";
 const fieldClass = "space-y-1.5";
 const labelClass = "text-xs font-medium text-zinc-400";
 const selectClass =
-  "h-8 w-full rounded-none border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
+  "h-8 w-full rounded-md border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
 
 function meetingToForm(meeting: Meeting) {
   return {
@@ -157,7 +157,7 @@ export function MeetingDetailDialog({
                 >
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-cyan-300 text-slate-950 hover:bg-cyan-200">
+                <Button type="submit">
                   Save Meeting
                 </Button>
               </DialogFooter>
@@ -166,7 +166,7 @@ export function MeetingDetailDialog({
             <>
               <DialogHeader>
                 <div className="flex items-start gap-4">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-cyan-300/10 text-cyan-200 ring-1 ring-cyan-300/20">
+                  <div className="accent-icon flex size-11 shrink-0 items-center justify-center rounded-md">
                     <CalendarClock className="size-5" />
                   </div>
                   <div>
@@ -218,7 +218,6 @@ export function MeetingDetailDialog({
                 </Button>
                 <Button
                   type="button"
-                  className="bg-cyan-300 text-slate-950 hover:bg-cyan-200"
                   onClick={() => setEditing(true)}
                 >
                   Edit Meeting

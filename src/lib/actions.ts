@@ -3,7 +3,17 @@
 import { refresh } from "next/cache";
 
 import { prisma } from "@/lib/prisma";
-import type { Client, DocumentType, Meeting, Task } from "@/lib/types";
+import { GLOBAL_APP_SETTINGS_ID } from "@/lib/settings-defaults";
+import type {
+  AccentColor,
+  AppCurrency,
+  Client,
+  ClientStatus,
+  DashboardDensity,
+  DocumentType,
+  Meeting,
+  Task,
+} from "@/lib/types";
 
 export type CreateClientInput = Omit<Client, "id">;
 export type CreateMeetingInput = Omit<Meeting, "id">;
@@ -24,6 +34,18 @@ export type UpdateDocumentInput = {
   folderId: string;
   type: DocumentType;
 };
+export type UpdateAppSettingsInput = {
+  workspaceName: string;
+  ownerName: string;
+  defaultHourlyRate: number;
+  defaultCurrency: AppCurrency;
+  accentColor: AccentColor;
+  dashboardDensity: DashboardDensity;
+  showRevenue: boolean;
+  defaultProjectPrice: number;
+  defaultMonthlyMaintenanceFee: number;
+  defaultPackageName: string;
+};
 
 export async function createClient(input: CreateClientInput) {
   await prisma.client.create({ data: input });
@@ -42,6 +64,14 @@ export async function updateClient(input: Client) {
 
 export async function deleteClient(id: string) {
   await prisma.client.delete({
+    where: { id },
+  });
+  refresh();
+}
+
+export async function updateClientStatus(id: string, status: ClientStatus) {
+  await prisma.client.update({
+    data: { status },
     where: { id },
   });
   refresh();
@@ -139,6 +169,38 @@ export async function updateDocument(input: UpdateDocumentInput) {
 export async function deleteDocument(id: string) {
   await prisma.document.delete({
     where: { id },
+  });
+  refresh();
+}
+
+export async function updateAppSettings(input: UpdateAppSettingsInput) {
+  await prisma.appSettings.upsert({
+    where: { id: GLOBAL_APP_SETTINGS_ID },
+    update: {
+      workspaceName: input.workspaceName.trim(),
+      ownerName: input.ownerName.trim(),
+      defaultHourlyRate: input.defaultHourlyRate,
+      defaultCurrency: input.defaultCurrency,
+      accentColor: input.accentColor,
+      dashboardDensity: input.dashboardDensity,
+      showRevenue: input.showRevenue,
+      defaultProjectPrice: input.defaultProjectPrice,
+      defaultMonthlyMaintenanceFee: input.defaultMonthlyMaintenanceFee,
+      defaultPackageName: input.defaultPackageName.trim(),
+    },
+    create: {
+      id: GLOBAL_APP_SETTINGS_ID,
+      workspaceName: input.workspaceName.trim(),
+      ownerName: input.ownerName.trim(),
+      defaultHourlyRate: input.defaultHourlyRate,
+      defaultCurrency: input.defaultCurrency,
+      accentColor: input.accentColor,
+      dashboardDensity: input.dashboardDensity,
+      showRevenue: input.showRevenue,
+      defaultProjectPrice: input.defaultProjectPrice,
+      defaultMonthlyMaintenanceFee: input.defaultMonthlyMaintenanceFee,
+      defaultPackageName: input.defaultPackageName.trim(),
+    },
   });
   refresh();
 }

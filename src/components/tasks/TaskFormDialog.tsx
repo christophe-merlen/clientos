@@ -15,12 +15,19 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { Client, Task, TaskPriority, TaskStatus } from "@/lib/types";
+import {
+  taskPriorityOptions,
+  taskStatusOptions,
+  type Client,
+  type Task,
+  type TaskPriority,
+  type TaskStatus,
+} from "@/lib/types";
 
 const fieldClass = "space-y-1.5";
 const labelClass = "text-xs font-medium text-zinc-400";
 const selectClass =
-  "h-8 w-full rounded-none border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
+  "h-8 w-full rounded-md border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
 
 const initialForm = {
   title: "",
@@ -65,9 +72,9 @@ export function TaskFormDialog({ clients, onCreate }: TaskFormDialogProps) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button className="bg-cyan-300 text-slate-950 hover:bg-cyan-200">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+        <Button>
           <Plus className="size-4" />
           New Task
         </Button>
@@ -109,9 +116,11 @@ export function TaskFormDialog({ clients, onCreate }: TaskFormDialogProps) {
                 value={form.status}
                 onChange={(event) => updateField("status", event.target.value as TaskStatus)}
               >
-                <option value="to-start">To Start</option>
-                <option value="in-progress">In Progress</option>
-                <option value="completed">Completed</option>
+                {taskStatusOptions.map((status) => (
+                  <option key={status.value} value={status.value}>
+                    {status.label}
+                  </option>
+                ))}
               </select>
             </label>
             <label className={fieldClass}>
@@ -121,10 +130,11 @@ export function TaskFormDialog({ clients, onCreate }: TaskFormDialogProps) {
                 value={form.priority}
                 onChange={(event) => updateField("priority", event.target.value as TaskPriority)}
               >
-                <option value="urgent">Urgent</option>
-                <option value="high">High</option>
-                <option value="medium">Medium</option>
-                <option value="low">Low</option>
+                {taskPriorityOptions.map((priority) => (
+                  <option key={priority.value} value={priority.value}>
+                    {priority.label}
+                  </option>
+                ))}
               </select>
             </label>
             <label className={fieldClass}>
@@ -145,7 +155,6 @@ export function TaskFormDialog({ clients, onCreate }: TaskFormDialogProps) {
             <label className={fieldClass}>
               <span className={labelClass}>Due date</span>
               <Input
-                required
                 type="date"
                 value={form.dueDate}
                 onChange={(event) => updateField("dueDate", event.target.value)}
@@ -162,7 +171,7 @@ export function TaskFormDialog({ clients, onCreate }: TaskFormDialogProps) {
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-cyan-300 text-slate-950 hover:bg-cyan-200">
+            <Button type="submit">
               Add Task
             </Button>
           </DialogFooter>

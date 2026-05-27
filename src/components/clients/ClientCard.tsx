@@ -13,31 +13,41 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { Client, ClientStatus } from "@/lib/types";
+import { formatCurrency } from "@/lib/currency";
+import {
+  clientStatusLabels,
+  type AppCurrency,
+  type Client,
+  type ClientStatus,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const statusStyles: Record<ClientStatus, string> = {
-  active: "border-cyan-300/25 bg-cyan-300/10 text-cyan-100",
-  launching: "border-emerald-300/25 bg-emerald-300/10 text-emerald-100",
   lead: "border-amber-300/25 bg-amber-300/10 text-amber-100",
-  paused: "border-zinc-500/25 bg-zinc-500/10 text-zinc-300",
+  contacted: "border-sky-300/25 bg-sky-300/10 text-sky-100",
+  "discovery-call": "border-blue-300/25 bg-blue-300/10 text-blue-100",
+  "proposal-sent": "border-violet-300/25 bg-violet-300/10 text-violet-100",
+  won: "border-emerald-300/25 bg-emerald-300/10 text-emerald-100",
+  lost: "border-rose-300/25 bg-rose-300/10 text-rose-100",
+  "active-project": "accent-badge",
+  completed: "border-zinc-500/25 bg-zinc-500/10 text-zinc-300",
 };
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    currency: "USD",
-    maximumFractionDigits: 0,
-    style: "currency",
-  }).format(value);
-}
 
 type ClientCardProps = {
   client: Client;
+  currency?: AppCurrency;
   href?: string;
   onClick?: () => void;
+  showRevenue?: boolean;
 };
 
-export function ClientCard({ client, href, onClick }: ClientCardProps) {
+export function ClientCard({
+  client,
+  currency = "USD",
+  href,
+  onClick,
+  showRevenue = true,
+}: ClientCardProps) {
   const content = (
     <motion.div
       className="h-full"
@@ -48,7 +58,7 @@ export function ClientCard({ client, href, onClick }: ClientCardProps) {
     >
       <Card className="h-full rounded-md border border-white/10 bg-white/[0.055] shadow-xl shadow-black/20 backdrop-blur-xl transition-colors hover:bg-white/[0.075]">
         <CardHeader>
-          <div className="mb-3 flex size-10 items-center justify-center rounded-md bg-cyan-300/10 text-cyan-200 ring-1 ring-cyan-300/20">
+          <div className="accent-icon mb-3 flex size-10 items-center justify-center rounded-md">
             <Building2 className="size-5" />
           </div>
           <CardTitle className="text-base text-white">{client.businessName}</CardTitle>
@@ -60,7 +70,7 @@ export function ClientCard({ client, href, onClick }: ClientCardProps) {
         <CardContent className="flex flex-1 flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <Badge className={cn("border", statusStyles[client.status])} variant="outline">
-              {client.status}
+              {clientStatusLabels[client.status]}
             </Badge>
             <Badge className="border-white/10 bg-white/[0.04] text-zinc-300" variant="outline">
               {client.package}
@@ -71,13 +81,17 @@ export function ClientCard({ client, href, onClick }: ClientCardProps) {
             <div className="rounded-md border border-white/10 bg-black/20 p-3">
               <p className="text-xs text-zinc-500">Project</p>
               <p className="mt-1 text-sm font-semibold text-white">
-                {formatCurrency(client.projectPrice)}
+                {showRevenue ? formatCurrency(client.projectPrice, currency) : "Hidden"}
               </p>
             </div>
             <div className="rounded-md border border-white/10 bg-black/20 p-3">
               <p className="text-xs text-zinc-500">Monthly</p>
               <p className="mt-1 text-sm font-semibold text-white">
-                {client.monthlyFee > 0 ? formatCurrency(client.monthlyFee) : "Paused"}
+                {showRevenue
+                  ? client.monthlyFee > 0
+                    ? formatCurrency(client.monthlyFee, currency)
+                    : "None"
+                  : "Hidden"}
               </p>
             </div>
           </div>

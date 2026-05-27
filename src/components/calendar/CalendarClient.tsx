@@ -71,7 +71,7 @@ export function CalendarClient({ clients, meetings }: CalendarClientProps) {
     <div className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs uppercase text-cyan-300">Schedule</p>
+          <p className="accent-text text-xs uppercase">Schedule</p>
           <h1 className="mt-2 text-3xl font-semibold text-white">Calendar</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
             Upcoming meetings grouped as simple cards. They now persist to local SQLite.
@@ -93,7 +93,7 @@ export function CalendarClient({ clients, meetings }: CalendarClientProps) {
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex min-w-0 gap-4">
-                      <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-cyan-300/10 text-cyan-200 ring-1 ring-cyan-300/20">
+                      <div className="accent-icon flex size-11 shrink-0 items-center justify-center rounded-md">
                         <CalendarClock className="size-5" />
                       </div>
                       <div className="min-w-0">
@@ -105,7 +105,7 @@ export function CalendarClient({ clients, meetings }: CalendarClientProps) {
                       </div>
                     </div>
                     <Badge
-                      className="border-cyan-300/20 bg-cyan-300/10 text-cyan-100"
+                      className="accent-badge"
                       variant="outline"
                     >
                       {meeting.time}
@@ -116,7 +116,7 @@ export function CalendarClient({ clients, meetings }: CalendarClientProps) {
                     <div className="rounded-md border border-white/10 bg-black/20 p-3">
                       <p className="text-xs text-zinc-500">Channel</p>
                       <p className="mt-1 flex items-center gap-2 text-sm text-zinc-200">
-                        <Video className="size-3.5 text-cyan-300" />
+                        <Video className="accent-text size-3.5" />
                         {meeting.channel}
                       </p>
                     </div>

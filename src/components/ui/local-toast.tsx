@@ -15,7 +15,7 @@ export type LocalToast = {
 const toneClasses: Record<ToastTone, string> = {
   success: "border-emerald-300/25 bg-emerald-300/10 text-emerald-100",
   danger: "border-rose-300/25 bg-rose-300/10 text-rose-100",
-  info: "border-cyan-300/25 bg-cyan-300/10 text-cyan-100",
+  info: "accent-badge",
 };
 
 export function useLocalToasts() {

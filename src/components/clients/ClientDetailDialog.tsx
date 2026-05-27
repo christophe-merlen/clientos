@@ -1,6 +1,14 @@
 "use client";
 
-import { BadgeCheck, Mail, Phone, Trash2 } from "lucide-react";
+import {
+  BadgeCheck,
+  BriefcaseBusiness,
+  CircleDollarSign,
+  ClipboardList,
+  Mail,
+  Phone,
+  Trash2,
+} from "lucide-react";
 import { type FormEvent, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -15,20 +23,40 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { Client, ClientStatus } from "@/lib/types";
+import { formatCurrency } from "@/lib/currency";
+import {
+  clientStatusLabels,
+  clientStatusOptions,
+  type AppCurrency,
+  type Client,
+  type ClientStatus,
+} from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const fieldClass = "space-y-1.5";
 const labelClass = "text-xs font-medium text-zinc-400";
 const selectClass =
-  "h-8 w-full rounded-none border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
+  "h-8 w-full rounded-md border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
 
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat("en-US", {
-    currency: "USD",
-    maximumFractionDigits: 0,
-    style: "currency",
-  }).format(value);
-}
+const statusStyles: Record<ClientStatus, string> = {
+  lead: "border-amber-300/25 bg-amber-300/10 text-amber-100",
+  contacted: "border-sky-300/25 bg-sky-300/10 text-sky-100",
+  "discovery-call": "border-blue-300/25 bg-blue-300/10 text-blue-100",
+  "proposal-sent": "border-violet-300/25 bg-violet-300/10 text-violet-100",
+  won: "border-emerald-300/25 bg-emerald-300/10 text-emerald-100",
+  lost: "border-rose-300/25 bg-rose-300/10 text-rose-100",
+  "active-project": "accent-badge",
+  completed: "border-zinc-500/25 bg-zinc-500/10 text-zinc-300",
+};
+
+const quickStatusActions: { label: string; status: ClientStatus }[] = [
+  { label: "Mark as Contacted", status: "contacted" },
+  { label: "Mark Proposal Sent", status: "proposal-sent" },
+  { label: "Mark Won", status: "won" },
+  { label: "Mark Lost", status: "lost" },
+  { label: "Mark Active Project", status: "active-project" },
+  { label: "Mark Completed", status: "completed" },
+];
 
 function clientToForm(client: Client) {
   return {
@@ -49,18 +77,24 @@ function clientToForm(client: Client) {
 
 type ClientDetailDialogProps = {
   client: Client | null;
+  currency: AppCurrency;
   open: boolean;
   onDelete: (clientId: string) => void | Promise<void>;
   onOpenChange: (open: boolean) => void;
+  onStatusChange: (client: Client, status: ClientStatus) => void | Promise<void>;
   onUpdate: (client: Client) => void | Promise<void>;
+  showRevenue: boolean;
 };
 
 export function ClientDetailDialog({
   client,
+  currency,
   open,
   onDelete,
   onOpenChange,
+  onStatusChange,
   onUpdate,
+  showRevenue,
 }: ClientDetailDialogProps) {
   const [editing, setEditing] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -78,7 +112,7 @@ export function ClientDetailDialog({
     if (!form) return;
     const draft = form;
 
-    await onUpdate({
+    const updatedClient = {
       ...activeClient,
       businessName: draft.businessName.trim(),
       contactName: draft.contactName.trim(),
@@ -92,7 +126,10 @@ export function ClientDetailDialog({
       phone: draft.phone.trim(),
       projectPrice: Number(draft.price) || 0,
       status: draft.status,
-    });
+    };
+
+    await onUpdate(updatedClient);
+    setForm(clientToForm(updatedClient));
     setEditing(false);
   }
 
@@ -147,10 +184,11 @@ export function ClientDetailDialog({
                     value={form.status}
                     onChange={(event) => updateField("status", event.target.value as ClientStatus)}
                   >
-                    <option value="active">Active</option>
-                    <option value="launching">Launching</option>
-                    <option value="lead">Lead</option>
-                    <option value="paused">Paused</option>
+                    {clientStatusOptions.map((status) => (
+                      <option key={status.value} value={status.value}>
+                        {status.label}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label className={fieldClass}>
@@ -223,7 +261,7 @@ export function ClientDetailDialog({
                 >
                   Cancel
                 </Button>
-                <Button type="submit" className="bg-cyan-300 text-slate-950 hover:bg-cyan-200">
+                <Button type="submit">
                   Save Client
                 </Button>
               </DialogFooter>
@@ -232,7 +270,7 @@ export function ClientDetailDialog({
             <>
               <DialogHeader>
                 <div className="flex items-start gap-4">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-cyan-300/10 text-cyan-200 ring-1 ring-cyan-300/20">
+                  <div className="accent-icon flex size-11 shrink-0 items-center justify-center rounded-md">
                     <BadgeCheck className="size-5" />
                   </div>
                   <div className="min-w-0">
@@ -242,56 +280,116 @@ export function ClientDetailDialog({
                 </div>
               </DialogHeader>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-md border border-white/10 bg-black/20 p-3">
-                  <p className="text-xs text-zinc-500">Package</p>
-                  <p className="mt-1 text-sm font-semibold text-white">{client.package}</p>
+              <section className="space-y-3 rounded-md border border-white/10 bg-black/20 p-4">
+                <div className="flex items-center gap-2">
+                  <Mail className="accent-text size-4" />
+                  <h3 className="text-sm font-semibold text-white">Contact info</h3>
                 </div>
-                <div className="rounded-md border border-white/10 bg-black/20 p-3">
-                  <p className="text-xs text-zinc-500">Status</p>
-                  <Badge
-                    className="mt-1 border-cyan-300/20 bg-cyan-300/10 text-cyan-100"
-                    variant="outline"
-                  >
-                    {client.status}
-                  </Badge>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-md border border-white/10 bg-white/[0.035] p-3">
+                    <p className="text-xs text-zinc-500">Contact</p>
+                    <p className="mt-1 text-sm text-zinc-200">{client.contactName}</p>
+                  </div>
+                  <div className="rounded-md border border-white/10 bg-white/[0.035] p-3">
+                    <p className="text-xs text-zinc-500">Industry</p>
+                    <p className="mt-1 text-sm text-zinc-200">{client.industry}</p>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.035] p-3 text-sm text-zinc-300">
+                    <Mail className="accent-text size-4" />
+                    <span className="truncate">{client.email}</span>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.035] p-3 text-sm text-zinc-300">
+                    <Phone className="accent-text size-4" />
+                    <span>{client.phone || "No phone added"}</span>
+                  </div>
                 </div>
-                <div className="rounded-md border border-white/10 bg-black/20 p-3">
-                  <p className="text-xs text-zinc-500">Project price</p>
-                  <p className="mt-1 text-sm font-semibold text-white">
-                    {formatCurrency(client.projectPrice)}
-                  </p>
-                </div>
-                <div className="rounded-md border border-white/10 bg-black/20 p-3">
-                  <p className="text-xs text-zinc-500">Monthly fee</p>
-                  <p className="mt-1 text-sm font-semibold text-white">
-                    {client.monthlyFee > 0 ? formatCurrency(client.monthlyFee) : "Paused"}
-                  </p>
-                </div>
-              </div>
+              </section>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.035] p-3 text-sm text-zinc-300">
-                  <Mail className="size-4 text-cyan-300" />
-                  <span className="truncate">{client.email}</span>
+              <section className="space-y-3 rounded-md border border-white/10 bg-black/20 p-4">
+                <div className="flex items-center gap-2">
+                  <CircleDollarSign className="accent-text size-4" />
+                  <h3 className="text-sm font-semibold text-white">Sales info</h3>
                 </div>
-                <div className="flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.035] p-3 text-sm text-zinc-300">
-                  <Phone className="size-4 text-cyan-300" />
-                  <span>{client.phone || "No phone added"}</span>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-md border border-white/10 bg-white/[0.035] p-3">
+                    <p className="text-xs text-zinc-500">Status</p>
+                    <Badge
+                      className={cn("mt-1 border", statusStyles[client.status])}
+                      variant="outline"
+                    >
+                      {clientStatusLabels[client.status]}
+                    </Badge>
+                  </div>
+                  <div className="rounded-md border border-white/10 bg-white/[0.035] p-3">
+                    <p className="text-xs text-zinc-500">Package</p>
+                    <p className="mt-1 text-sm font-semibold text-white">{client.package}</p>
+                  </div>
+                  <div className="rounded-md border border-white/10 bg-white/[0.035] p-3">
+                    <p className="text-xs text-zinc-500">Estimated value</p>
+                    <p className="mt-1 text-sm font-semibold text-white">
+                      {showRevenue ? formatCurrency(client.projectPrice, currency) : "Hidden"}
+                    </p>
+                  </div>
                 </div>
-              </div>
+                <div className="flex flex-wrap gap-2">
+                  {quickStatusActions.map((action) => (
+                    <Button
+                      className={cn(
+                        "border-white/10 bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]",
+                        client.status === action.status && "active-filter"
+                      )}
+                      disabled={client.status === action.status}
+                      key={action.status}
+                      type="button"
+                      variant="outline"
+                      onClick={async () => onStatusChange(activeClient, action.status)}
+                    >
+                      {action.label}
+                    </Button>
+                  ))}
+                </div>
+              </section>
 
-              <div className="rounded-md border border-white/10 bg-black/20 p-4">
-                <p className="text-xs uppercase text-zinc-500">Notes</p>
-                <p className="mt-2 text-sm leading-6 text-zinc-300">{client.notes}</p>
-              </div>
+              <section className="space-y-3 rounded-md border border-white/10 bg-black/20 p-4">
+                <div className="flex items-center gap-2">
+                  <BriefcaseBusiness className="accent-text size-4" />
+                  <h3 className="text-sm font-semibold text-white">Project info</h3>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-md border border-white/10 bg-white/[0.035] p-3">
+                    <p className="text-xs text-zinc-500">Current project</p>
+                    <p className="mt-1 text-sm text-zinc-200">{client.currentProject}</p>
+                  </div>
+                  <div className="rounded-md border border-white/10 bg-white/[0.035] p-3">
+                    <p className="text-xs text-zinc-500">Next milestone</p>
+                    <p className="mt-1 text-sm text-zinc-200">{client.nextMilestone}</p>
+                  </div>
+                  <div className="rounded-md border border-white/10 bg-white/[0.035] p-3">
+                    <p className="text-xs text-zinc-500">Monthly fee</p>
+                    <p className="mt-1 text-sm font-semibold text-white">
+                      {showRevenue
+                        ? client.monthlyFee > 0
+                          ? formatCurrency(client.monthlyFee, currency)
+                          : "None"
+                        : "Hidden"}
+                    </p>
+                  </div>
+                  <div className="rounded-md border border-white/10 bg-white/[0.035] p-3">
+                    <p className="text-xs text-zinc-500">Project price</p>
+                    <p className="mt-1 text-sm font-semibold text-white">
+                      {showRevenue ? formatCurrency(client.projectPrice, currency) : "Hidden"}
+                    </p>
+                  </div>
+                </div>
+              </section>
 
-              <div className="rounded-md border border-white/10 bg-white/[0.035] p-4">
-                <p className="text-xs uppercase text-zinc-500">Current project</p>
-                <p className="mt-2 text-sm text-zinc-200">{client.currentProject}</p>
-                <p className="mt-3 text-xs uppercase text-zinc-500">Next milestone</p>
-                <p className="mt-2 text-sm text-zinc-200">{client.nextMilestone}</p>
-              </div>
+              <section className="rounded-md border border-white/10 bg-black/20 p-4">
+                <div className="flex items-center gap-2">
+                  <ClipboardList className="accent-text size-4" />
+                  <h3 className="text-sm font-semibold text-white">Notes</h3>
+                </div>
+                <p className="mt-3 text-sm leading-6 text-zinc-300">{client.notes}</p>
+              </section>
 
               <DialogFooter className="gap-2">
                 <Button
@@ -313,8 +411,10 @@ export function ClientDetailDialog({
                 </Button>
                 <Button
                   type="button"
-                  className="bg-cyan-300 text-slate-950 hover:bg-cyan-200"
-                  onClick={() => setEditing(true)}
+                  onClick={() => {
+                    setForm(clientToForm(activeClient));
+                    setEditing(true);
+                  }}
                 >
                   Edit Client
                 </Button>

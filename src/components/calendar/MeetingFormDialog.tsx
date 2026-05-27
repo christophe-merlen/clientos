@@ -20,7 +20,7 @@ import type { Client, Meeting } from "@/lib/types";
 const fieldClass = "space-y-1.5";
 const labelClass = "text-xs font-medium text-zinc-400";
 const selectClass =
-  "h-8 w-full rounded-none border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
+  "h-8 w-full rounded-md border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
 
 const initialForm = {
   title: "",
@@ -65,9 +65,9 @@ export function MeetingFormDialog({ clients, onCreate }: MeetingFormDialogProps)
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button className="bg-cyan-300 text-slate-950 hover:bg-cyan-200">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+        <Button>
           <Plus className="size-4" />
           New Meeting
         </Button>
@@ -147,7 +147,7 @@ export function MeetingFormDialog({ clients, onCreate }: MeetingFormDialogProps)
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-cyan-300 text-slate-950 hover:bg-cyan-200">
+            <Button type="submit">
               Add Meeting
             </Button>
           </DialogFooter>

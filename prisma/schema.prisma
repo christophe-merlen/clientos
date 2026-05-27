@@ -72,3 +72,19 @@ model DocumentFolder {
   updatedAt DateTime   @updatedAt
   documents Document[]
 }
+
+model AppSettings {
+  id                           String   @id @default(cuid())
+  workspaceName                String
+  ownerName                    String
+  defaultHourlyRate            Int
+  defaultCurrency              String
+  accentColor                  String
+  dashboardDensity             String
+  showRevenue                  Boolean
+  defaultProjectPrice          Int
+  defaultMonthlyMaintenanceFee Int
+  defaultPackageName           String
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+}

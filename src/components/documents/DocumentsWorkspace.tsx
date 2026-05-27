@@ -39,7 +39,7 @@ import { cn } from "@/lib/utils";
 const fieldClass = "space-y-1.5";
 const labelClass = "text-xs font-medium text-zinc-400";
 const selectClass =
-  "h-8 w-full rounded-none border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
+  "h-8 w-full rounded-md border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
 
 const documentTypeOptions: { label: string; value: DocumentType }[] = [
   { label: "Script", value: "script" },
@@ -51,7 +51,7 @@ const documentTypeOptions: { label: string; value: DocumentType }[] = [
 ];
 
 const typeStyles: Record<DocumentType, string> = {
-  script: "border-cyan-300/25 bg-cyan-300/10 text-cyan-100",
+  script: "accent-badge",
   pricing: "border-emerald-300/25 bg-emerald-300/10 text-emerald-100",
   contract: "border-blue-300/25 bg-blue-300/10 text-blue-100",
   checklist: "border-violet-300/25 bg-violet-300/10 text-violet-100",
@@ -185,7 +185,6 @@ function DocumentEditor({
               Delete
             </Button>
             <Button
-              className="bg-cyan-300 text-slate-950 hover:bg-cyan-200"
               disabled={saving}
               type="submit"
             >
@@ -359,7 +358,7 @@ export function DocumentsWorkspace({ documents, folders }: DocumentsWorkspacePro
       <div className="space-y-6">
         <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs uppercase text-cyan-300">Knowledge Library</p>
+            <p className="accent-text text-xs uppercase">Knowledge Library</p>
             <h1 className="mt-2 text-3xl font-semibold text-white">Documents</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
               Internal playbooks, templates, scripts, offers, and delivery workflows for the studio.
@@ -376,7 +375,6 @@ export function DocumentsWorkspace({ documents, folders }: DocumentsWorkspacePro
               New Folder
             </Button>
             <Button
-              className="bg-cyan-300 text-slate-950 hover:bg-cyan-200"
               disabled={!activeFolderId}
               type="button"
               onClick={() => setDocumentDialogOpen(true)}
@@ -413,7 +411,7 @@ export function DocumentsWorkspace({ documents, folders }: DocumentsWorkspacePro
                     <div
                       className={cn(
                         "group flex items-center gap-2 rounded-md border border-transparent p-1 transition-colors",
-                        selected && "border-cyan-300/20 bg-cyan-300/10"
+                        selected && "active-filter"
                       )}
                       key={folder.id}
                     >
@@ -428,7 +426,7 @@ export function DocumentsWorkspace({ documents, folders }: DocumentsWorkspacePro
                         <Folder
                           className={cn(
                             "size-4 shrink-0 text-zinc-500",
-                            selected && "text-cyan-200"
+                            selected && "accent-icon-color"
                           )}
                         />
                         <span
@@ -508,7 +506,7 @@ export function DocumentsWorkspace({ documents, folders }: DocumentsWorkspacePro
                         className={cn(
                           "block w-full rounded-md border p-4 text-left transition-colors",
                           selected
-                            ? "border-cyan-300/25 bg-cyan-300/10"
+                            ? "active-filter"
                             : "border-white/10 bg-black/20 hover:bg-white/[0.045]"
                         )}
                         type="button"
@@ -517,7 +515,7 @@ export function DocumentsWorkspace({ documents, folders }: DocumentsWorkspacePro
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <FileText className="size-4 shrink-0 text-cyan-300" />
+                              <FileText className="accent-text size-4 shrink-0" />
                               <h3 className="truncate text-sm font-semibold text-white">
                                 {document.title}
                               </h3>
@@ -568,7 +566,7 @@ export function DocumentsWorkspace({ documents, folders }: DocumentsWorkspacePro
             ) : (
               <div className="flex min-h-[690px] items-center justify-center p-8 text-center">
                 <div>
-                  <div className="mx-auto flex size-12 items-center justify-center rounded-md bg-cyan-300/10 text-cyan-200 ring-1 ring-cyan-300/20">
+                  <div className="accent-icon mx-auto flex size-12 items-center justify-center rounded-md">
                     <FileText className="size-6" />
                   </div>
                   <h2 className="mt-4 text-lg font-semibold text-white">No document selected</h2>
@@ -609,7 +607,7 @@ export function DocumentsWorkspace({ documents, folders }: DocumentsWorkspacePro
               >
                 Cancel
               </Button>
-              <Button className="bg-cyan-300 text-slate-950 hover:bg-cyan-200" type="submit">
+              <Button type="submit">
                 Create Folder
               </Button>
             </DialogFooter>
@@ -676,7 +674,6 @@ export function DocumentsWorkspace({ documents, folders }: DocumentsWorkspacePro
                 Cancel
               </Button>
               <Button
-                className="bg-cyan-300 text-slate-950 hover:bg-cyan-200"
                 disabled={!activeFolderId}
                 type="submit"
               >

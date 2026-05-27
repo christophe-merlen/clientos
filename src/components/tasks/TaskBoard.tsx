@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { CircleAlert, CircleCheck, Clock, Trash2 } from "lucide-react";
+import { Building2, CalendarDays, CircleAlert, CircleCheck, Clock, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -17,42 +17,66 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { Client, Task, TaskPriority, TaskStatus } from "@/lib/types";
+import {
+  taskPriorityLabels,
+  taskPriorityOptions,
+  taskStatusOptions,
+  type Client,
+  type Task,
+  type TaskPriority,
+  type TaskStatus,
+} from "@/lib/types";
+import {
+  getDueDateLabel,
+  getDueDateUrgency,
+  sortTasksByOperationalPriority,
+  type DueDateUrgency,
+} from "@/lib/task-utils";
 import { cn } from "@/lib/utils";
 
 const fieldClass = "space-y-1.5";
 const labelClass = "text-xs font-medium text-zinc-400";
 const selectClass =
-  "h-8 w-full rounded-none border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
+  "h-8 w-full rounded-md border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
 
 const priorityStyles: Record<TaskPriority, string> = {
   urgent: "border-rose-300/25 bg-rose-300/10 text-rose-100",
   high: "border-amber-300/25 bg-amber-300/10 text-amber-100",
-  medium: "border-cyan-300/25 bg-cyan-300/10 text-cyan-100",
+  medium: "accent-badge",
   low: "border-zinc-500/25 bg-zinc-500/10 text-zinc-300",
 };
 
 const columnStyles: Record<TaskStatus, string> = {
-  "to-start": "from-cyan-300/10",
-  "in-progress": "from-blue-300/10",
-  completed: "from-emerald-300/10",
+  "to-start": "task-column-accent",
+  "in-progress": "bg-gradient-to-b from-blue-300/10 to-white/[0.035]",
+  completed: "bg-gradient-to-b from-emerald-300/10 to-white/[0.035]",
 };
 
-const taskColumns: { id: TaskStatus; title: string }[] = [
-  { id: "to-start", title: "To Start" },
-  { id: "in-progress", title: "In Progress" },
-  { id: "completed", title: "Completed" },
-];
+const dueDateStyles: Record<DueDateUrgency, string> = {
+  overdue: "border-rose-300/25 bg-rose-300/10 text-rose-100",
+  today: "border-amber-300/25 bg-amber-300/10 text-amber-100",
+  upcoming: "accent-badge",
+  none: "border-zinc-500/25 bg-zinc-500/10 text-zinc-300",
+};
 
-function formatDate(date: string) {
-  return new Intl.DateTimeFormat("en-US", {
-    day: "numeric",
-    month: "short",
-  }).format(new Date(`${date}T12:00:00`));
-}
+const columnEmptyCopy: Record<TaskStatus, string> = {
+  "to-start": "No queued work matches these filters.",
+  "in-progress": "Nothing is actively moving right now.",
+  completed: "Completed work will collect here.",
+};
+
+const quickStatusActions: { status: TaskStatus; label: string }[] = [
+  { status: "to-start", label: "Move to To Start" },
+  { status: "in-progress", label: "Move to In Progress" },
+  { status: "completed", label: "Mark Completed" },
+];
 
 function getClientName(clients: Client[], clientId: string) {
   return clients.find((client) => client.id === clientId)?.businessName ?? "Client";
+}
+
+function getClient(clients: Client[], clientId: string) {
+  return clients.find((client) => client.id === clientId) ?? null;
 }
 
 function taskToForm(task: Task) {
@@ -76,6 +100,7 @@ export function TaskBoard({ tasks, clients, onTaskChange, onTaskDelete }: TaskBo
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const selectedTask = tasks.find((task) => task.id === selectedTaskId) ?? null;
+  const selectedClient = selectedTask ? getClient(clients, selectedTask.clientId) : null;
   const [form, setForm] = useState<ReturnType<typeof taskToForm> | null>(null);
 
   function updateField(field: keyof NonNullable<typeof form>, value: string) {
@@ -105,20 +130,22 @@ export function TaskBoard({ tasks, clients, onTaskChange, onTaskDelete }: TaskBo
   return (
     <>
       <div className="grid gap-4 lg:grid-cols-3">
-        {taskColumns.map((column) => {
-          const columnTasks = tasks.filter((task) => task.status === column.id);
+        {taskStatusOptions.map((column) => {
+          const columnTasks = sortTasksByOperationalPriority(
+            tasks.filter((task) => task.status === column.value)
+          );
 
           return (
             <section
               className={cn(
-                "min-h-[420px] rounded-md border border-white/10 bg-gradient-to-b to-white/[0.035] p-3 backdrop-blur-xl",
-                columnStyles[column.id]
+                "min-h-[420px] rounded-md border border-white/10 p-3 shadow-xl shadow-black/20 backdrop-blur-xl",
+                columnStyles[column.value]
               )}
-              key={column.id}
+              key={column.value}
             >
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-white">{column.title}</h2>
+                  <h2 className="text-sm font-semibold text-white">{column.label}</h2>
                   <p className="mt-1 text-xs text-zinc-500">{columnTasks.length} tasks</p>
                 </div>
                 <Badge className="border-white/10 bg-white/[0.04] text-zinc-300" variant="outline">
@@ -159,7 +186,7 @@ export function TaskBoard({ tasks, clients, onTaskChange, onTaskDelete }: TaskBo
                             ) : task.priority === "urgent" ? (
                               <CircleAlert className="size-4 shrink-0 text-rose-300" />
                             ) : (
-                              <Clock className="size-4 shrink-0 text-cyan-300" />
+                              <Clock className="accent-text size-4 shrink-0" />
                             )}
                           </div>
                           <p className="mt-3 text-sm leading-6 text-zinc-400">
@@ -167,16 +194,25 @@ export function TaskBoard({ tasks, clients, onTaskChange, onTaskDelete }: TaskBo
                           </p>
                           <div className="mt-4 flex flex-wrap items-center gap-2">
                             <Badge
+                              className="border-blue-300/20 bg-blue-300/10 text-blue-100"
+                              variant="outline"
+                            >
+                              {getClientName(clients, task.clientId)}
+                            </Badge>
+                            <Badge
                               className={cn("border", priorityStyles[task.priority])}
                               variant="outline"
                             >
-                              {task.priority}
+                              {taskPriorityLabels[task.priority]}
                             </Badge>
                             <Badge
-                              className="border-white/10 bg-white/[0.04] text-zinc-300"
+                              className={cn(
+                                "border",
+                                dueDateStyles[getDueDateUrgency(task.dueDate)]
+                              )}
                               variant="outline"
                             >
-                              Due {formatDate(task.dueDate)}
+                              {getDueDateLabel(task.dueDate)}
                             </Badge>
                           </div>
                         </CardContent>
@@ -185,8 +221,9 @@ export function TaskBoard({ tasks, clients, onTaskChange, onTaskDelete }: TaskBo
                   ))}
                 </div>
               ) : (
-                <div className="rounded-md border border-dashed border-white/10 bg-black/10 p-5 text-sm text-zinc-500">
-                  No tasks here yet.
+                <div className="rounded-md border border-dashed border-white/10 bg-black/10 p-5 text-sm leading-6 text-zinc-500">
+                  <p className="font-medium text-zinc-300">{column.label} is clear</p>
+                  <p className="mt-1">{columnEmptyCopy[column.value]}</p>
                 </div>
               )}
             </section>
@@ -201,26 +238,64 @@ export function TaskBoard({ tasks, clients, onTaskChange, onTaskDelete }: TaskBo
               <DialogHeader>
                 <DialogTitle className="text-xl text-white">{selectedTask.title}</DialogTitle>
                 <DialogDescription>
-                  Linked to {getClientName(clients, selectedTask.clientId)}
+                  Operational task linked to {getClientName(clients, selectedTask.clientId)}
                 </DialogDescription>
               </DialogHeader>
 
               <div className="flex flex-wrap gap-2">
-                {taskColumns.map((column) => (
+                {quickStatusActions.map((action) => (
                   <Button
-                    key={column.id}
+                    key={action.status}
                     type="button"
                     variant="outline"
                     className={cn(
                       "border-white/10 bg-white/[0.04] text-zinc-200 hover:bg-white/[0.08]",
-                      form.status === column.id &&
-                        "border-cyan-300/25 bg-cyan-300/10 text-cyan-100"
+                        form.status === action.status &&
+                        "active-filter"
                     )}
-                    onClick={() => updateSelectedTaskStatus(column.id)}
+                    disabled={form.status === action.status}
+                    onClick={() => updateSelectedTaskStatus(action.status)}
                   >
-                    {column.title}
+                    {action.label}
                   </Button>
                 ))}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-md border border-white/10 bg-black/20 p-3">
+                  <p className="text-xs text-zinc-500">Linked client</p>
+                  <div className="mt-2 flex items-center gap-2">
+                    <Building2 className="accent-text size-4" />
+                    <span className="truncate text-sm font-semibold text-white">
+                      {selectedClient?.businessName ?? "Client"}
+                    </span>
+                  </div>
+                  <p className="mt-1 truncate text-xs text-zinc-500">
+                    {selectedClient?.contactName ?? "No contact"}
+                  </p>
+                </div>
+                <div className="rounded-md border border-white/10 bg-black/20 p-3">
+                  <p className="text-xs text-zinc-500">Priority</p>
+                  <Badge
+                    className={cn("mt-2 border", priorityStyles[form.priority])}
+                    variant="outline"
+                  >
+                    {taskPriorityLabels[form.priority]}
+                  </Badge>
+                </div>
+                <div className="rounded-md border border-white/10 bg-black/20 p-3">
+                  <p className="text-xs text-zinc-500">Due date</p>
+                  <Badge
+                    className={cn(
+                      "mt-2 border",
+                      dueDateStyles[getDueDateUrgency(form.dueDate)]
+                    )}
+                    variant="outline"
+                  >
+                    <CalendarDays className="mr-1 size-3.5" />
+                    {getDueDateLabel(form.dueDate)}
+                  </Badge>
+                </div>
               </div>
 
               <label className={fieldClass}>
@@ -249,9 +324,11 @@ export function TaskBoard({ tasks, clients, onTaskChange, onTaskDelete }: TaskBo
                     value={form.status}
                     onChange={(event) => updateField("status", event.target.value as TaskStatus)}
                   >
-                    <option value="to-start">To Start</option>
-                    <option value="in-progress">In Progress</option>
-                    <option value="completed">Completed</option>
+                    {taskStatusOptions.map((status) => (
+                      <option key={status.value} value={status.value}>
+                        {status.label}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label className={fieldClass}>
@@ -261,16 +338,16 @@ export function TaskBoard({ tasks, clients, onTaskChange, onTaskDelete }: TaskBo
                     value={form.priority}
                     onChange={(event) => updateField("priority", event.target.value as TaskPriority)}
                   >
-                    <option value="urgent">Urgent</option>
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
+                    {taskPriorityOptions.map((priority) => (
+                      <option key={priority.value} value={priority.value}>
+                        {priority.label}
+                      </option>
+                    ))}
                   </select>
                 </label>
                 <label className={fieldClass}>
                   <span className={labelClass}>Due date</span>
                   <Input
-                    required
                     type="date"
                     value={form.dueDate}
                     onChange={(event) => updateField("dueDate", event.target.value)}
@@ -279,12 +356,12 @@ export function TaskBoard({ tasks, clients, onTaskChange, onTaskDelete }: TaskBo
               </div>
 
               <div className="rounded-md border border-white/10 bg-black/20 p-3">
-                <p className="text-xs text-zinc-500">Current priority</p>
+                <p className="text-xs text-zinc-500">Current urgency</p>
                 <Badge
-                  className={cn("mt-1 border", priorityStyles[form.priority])}
+                  className={cn("mt-1 border", dueDateStyles[getDueDateUrgency(form.dueDate)])}
                   variant="outline"
                 >
-                  {form.priority}
+                  {getDueDateLabel(form.dueDate)}
                 </Badge>
               </div>
 
@@ -306,7 +383,7 @@ export function TaskBoard({ tasks, clients, onTaskChange, onTaskDelete }: TaskBo
                 >
                   Close
                 </Button>
-                <Button type="submit" className="bg-cyan-300 text-slate-950 hover:bg-cyan-200">
+                <Button type="submit">
                   Save Task
                 </Button>
               </DialogFooter>

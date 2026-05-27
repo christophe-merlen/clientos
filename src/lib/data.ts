@@ -1,13 +1,19 @@
 import type {
+  AppSettings as PrismaAppSettingsRecord,
   Client as PrismaClientRecord,
   Meeting as PrismaMeetingRecord,
   Task as PrismaTaskRecord,
 } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { defaultAppSettings, GLOBAL_APP_SETTINGS_ID } from "@/lib/settings-defaults";
+import { normalizeClientStatus } from "@/lib/types";
 import type {
+  AccentColor,
+  AppCurrency,
+  AppSettings,
   Client,
-  ClientStatus,
+  DashboardDensity,
   Document,
   DocumentFolder,
   Meeting,
@@ -24,7 +30,7 @@ function toClient(client: PrismaClientRecord): Client {
     contactName: client.contactName,
     email: client.email,
     phone: client.phone,
-    status: client.status as ClientStatus,
+    status: normalizeClientStatus(client.status),
     package: client.package,
     projectPrice: client.projectPrice,
     monthlyFee: client.monthlyFee,
@@ -57,6 +63,24 @@ function toMeeting(meeting: PrismaMeetingRecord): Meeting {
     duration: meeting.duration,
     channel: meeting.channel as Meeting["channel"],
     notes: meeting.notes,
+  };
+}
+
+function toAppSettings(settings: PrismaAppSettingsRecord): AppSettings {
+  return {
+    id: settings.id,
+    workspaceName: settings.workspaceName,
+    ownerName: settings.ownerName,
+    defaultHourlyRate: settings.defaultHourlyRate,
+    defaultCurrency: settings.defaultCurrency as AppCurrency,
+    accentColor: settings.accentColor as AccentColor,
+    dashboardDensity: settings.dashboardDensity as DashboardDensity,
+    showRevenue: settings.showRevenue,
+    defaultProjectPrice: settings.defaultProjectPrice,
+    defaultMonthlyMaintenanceFee: settings.defaultMonthlyMaintenanceFee,
+    defaultPackageName: settings.defaultPackageName,
+    createdAt: settings.createdAt.toISOString(),
+    updatedAt: settings.updatedAt.toISOString(),
   };
 }
 
@@ -119,6 +143,19 @@ export async function getDocumentFolders(): Promise<DocumentFolder[]> {
     updatedAt: folder.updatedAt.toISOString(),
     documentCount: folder._count.documents,
   }));
+}
+
+export async function getAppSettings(): Promise<AppSettings> {
+  const settings = await prisma.appSettings.upsert({
+    where: { id: GLOBAL_APP_SETTINGS_ID },
+    update: {},
+    create: {
+      id: GLOBAL_APP_SETTINGS_ID,
+      ...defaultAppSettings,
+    },
+  });
+
+  return toAppSettings(settings);
 }
 
 export function getClientName(clients: Client[], clientId: string) {

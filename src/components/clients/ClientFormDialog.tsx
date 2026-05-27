@@ -15,12 +15,12 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { Client, ClientStatus } from "@/lib/types";
+import { clientStatusOptions, type Client, type ClientStatus } from "@/lib/types";
 
 const fieldClass = "space-y-1.5";
 const labelClass = "text-xs font-medium text-zinc-400";
 const selectClass =
-  "h-8 w-full rounded-none border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
+  "h-8 w-full rounded-md border border-input bg-[#07111f] px-2.5 py-1 text-xs text-zinc-100 outline-none transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50";
 
 const initialForm = {
   businessName: "",
@@ -35,12 +35,26 @@ const initialForm = {
 };
 
 type ClientFormDialogProps = {
+  defaults?: {
+    monthlyFee: number;
+    packageName: string;
+    projectPrice: number;
+  };
   onCreate: (client: Omit<Client, "id">) => void | Promise<void>;
 };
 
-export function ClientFormDialog({ onCreate }: ClientFormDialogProps) {
+function getInitialForm(defaults?: ClientFormDialogProps["defaults"]) {
+  return {
+    ...initialForm,
+    package: defaults?.packageName ?? "",
+    price: defaults ? String(defaults.projectPrice) : "",
+    monthlyFee: defaults ? String(defaults.monthlyFee) : "",
+  };
+}
+
+export function ClientFormDialog({ defaults, onCreate }: ClientFormDialogProps) {
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(() => getInitialForm(defaults));
 
   function updateField(field: keyof typeof initialForm, value: string) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -65,14 +79,14 @@ export function ClientFormDialog({ onCreate }: ClientFormDialogProps) {
     };
 
     await onCreate(client);
-    setForm(initialForm);
+    setForm(getInitialForm(defaults));
     setOpen(false);
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button className="bg-cyan-300 text-slate-950 hover:bg-cyan-200">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+        <Button>
           <Plus className="size-4" />
           New Client
         </Button>
@@ -130,10 +144,11 @@ export function ClientFormDialog({ onCreate }: ClientFormDialogProps) {
                 value={form.status}
                 onChange={(event) => updateField("status", event.target.value as ClientStatus)}
               >
-                <option value="active">Active</option>
-                <option value="launching">Launching</option>
-                <option value="lead">Lead</option>
-                <option value="paused">Paused</option>
+                {clientStatusOptions.map((status) => (
+                  <option key={status.value} value={status.value}>
+                    {status.label}
+                  </option>
+                ))}
               </select>
             </label>
             <label className={fieldClass}>
@@ -186,7 +201,7 @@ export function ClientFormDialog({ onCreate }: ClientFormDialogProps) {
             >
               Cancel
             </Button>
-            <Button type="submit" className="bg-cyan-300 text-slate-950 hover:bg-cyan-200">
+            <Button type="submit">
               Add Client
             </Button>
           </DialogFooter>
